@@ -1,0 +1,5 @@
+/.capture-pass
+/__pycache__/
+/probe*.png
+/.local/
+/data/**/*.tmp

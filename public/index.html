@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#151621">
+  <title>DFCS Field Recon</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/game.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="DFCS Field Recon home">
+      <span class="insignia" aria-hidden="true"></span>
+      <span>Field Recon <small>DFCS</small></span>
+    </a>
+    <div id="round-status" class="round-status" aria-live="polite" hidden>
+      <span>Round <strong id="round">–</strong></span>
+      <span>Score <strong id="score">0</strong></span>
+      <button id="back" type="button" class="map-link">Maps</button>
+    </div>
+  </header>
+  <main>
+    <section id="lobby" class="lobby" aria-labelledby="lobby-title">
+      <div class="intro">
+        <div>
+          <h1 id="lobby-title">Choose your map</h1>
+          <p>Read the scene, mark your position, and score up to 5,000 points per round.</p>
+        </div>
+        <button class="primary" id="play-mixed" data-mode="mixed">Play both maps <span aria-hidden="true">↗</span></button>
+      </div>
+      <div class="map-cards">
+        <article class="map-card">
+          <img src="/assets/dam/cover.webp" alt="Cement plant beneath the dam">
+          <div class="card-details">
+            <div><h2>Zero Dam</h2><p id="count-dam">Panorama locations</p></div>
+            <button class="secondary" data-mode="dam" aria-label="Play Zero Dam">Play <span aria-hidden="true">→</span></button>
+          </div>
+        </article>
+        <article class="map-card">
+          <img src="/assets/spaceport/cover.webp" alt="Launch complex and gantry at Spaceport">
+          <div class="card-details">
+            <div><h2>Spaceport</h2><p id="count-spaceport">Panorama locations</p></div>
+            <button class="secondary" data-mode="spaceport" aria-label="Play Spaceport">Play <span aria-hidden="true">→</span></button>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section id="game" class="game" aria-label="Field Recon round" hidden>
+      <div class="scene">
+        <canvas id="view" tabindex="0" aria-label="360 panorama. Drag or use arrow keys to look around."></canvas>
+        <div class="scene-tools">
+          <div id="compass" class="compass" aria-hidden="true">090° E</div>
+          <div class="zoom"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button></div>
+        </div>
+        <p class="look-hint">Drag to look around</p>
+      </div>
+      <section class="panel" aria-label="Guess location">
+        <div class="panel-title">
+          <h2 id="map-name">Loading map</h2>
+          <button id="resize" type="button" aria-label="Expand map" aria-expanded="false">⤢</button>
+        </div>
+        <div id="map" tabindex="0" role="group" aria-label="Overhead map. Click a location or use the arrow keys to position your guess.">
+          <img id="overview" alt="" draggable="false">
+          <div id="line" hidden></div>
+          <div class="pin guess" id="guess" hidden aria-label="Your guess"></div>
+          <div class="pin actual" id="actual" hidden aria-label="Capture location"></div>
+          <span class="north" aria-hidden="true">▲ N</span>
+        </div>
+        <div class="panel-actions">
+          <div id="reveal" class="reveal" hidden>
+            <div class="legend"><span><i class="guess"></i>Your guess</span><span><i class="actual"></i>Actual location</span></div>
+            <div id="result-points" class="result-points"></div>
+            <div id="final-score" class="final-score" hidden></div>
+          </div>
+          <p id="feedback" role="status">Loading panorama…</p>
+          <button class="primary" id="action" disabled>Submit guess</button>
+        </div>
+      </section>
+    </section>
+    <div id="notice" class="notice" role="alert" hidden></div>
+  </main>
+</body>
+</html>
