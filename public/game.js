@@ -53,7 +53,7 @@ async function showRound(next) {
   overview.src = round.overview;
   feedback.textContent = 'Loading panorama…';
   action.textContent = 'Submit guess';
-  await Promise.all([overview.decode(), panorama.load(round.panorama)]);
+  await Promise.all([overview.decode(), panorama.load(round.panorama, round.detail)]);
   feedback.textContent = 'Click the map to place your guess.';
   playable = true;
 }
