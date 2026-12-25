@@ -62,9 +62,10 @@ class Console:
             raise RuntimeError("CS2 did not return a camera location.")
         return list(map(float, match[1].split()))
 
-    def ensure_map(self, map_name):
+    def ensure_map(self, map_name, local_port=None):
         status = self.run("status", linger=.8).decode(errors="replace")
-        local = re.search(r"(?im)^Server:\s+Running \[127\.0\.0\.1:\d+\]", status)
+        port = str(local_port) if local_port is not None else r"\d+"
+        local = re.search(rf"(?im)^Server:\s+Running \[127\.0\.0\.1:{port}\]", status)
         client = re.search(r"(?im)^Client:\s+Connected \[loopback:\d+\]", status)
         loaded = re.search(r"(?im)loaded spawngroup.*\[\d+: " + re.escape(map_name) + r" \| main lump", status)
         if not (local and client and loaded):
