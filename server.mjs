@@ -9,6 +9,7 @@ const names = { dam: 'Zero Dam', spaceport: 'Spaceport' };
 const assets = join(root, 'data');
 const manifest = JSON.parse(await readFile(join(assets, 'manifest.json'), 'utf8'));
 const maps = new Map();
+const faceNames = ['east', 'north', 'west', 'south', 'up', 'down'];
 const routes = new Map([
   ['/', ['public/index.html', 'text/html']],
   ['/style.css', ['public/style.css', 'text/css']],
@@ -26,15 +27,29 @@ for (const [id, name] of Object.entries(names)) {
   const overview = `/assets/${id}/overview.webp`;
   routes.set(overview, [`data/${id}/overview.webp`, 'image/webp']);
   routes.set(`/assets/${id}/cover.webp`, [`data/${id}/cover.webp`, 'image/webp']);
-  const spots = map.spots.map(({ id: key, xyz }) => {
+  const spots = map.spots.map(({ id: key, xyz, detailSize }) => {
     if (!/^[a-z0-9-]+$/.test(key) || !Array.isArray(xyz) || xyz.length !== 3 || !xyz.every(Number.isFinite)
         || xyz[0] < left || xyz[0] > right || xyz[1] < bottom || xyz[1] > top) {
       throw Error(`Invalid capture location for ${name}`);
     }
-    const panorama = `/assets/${id}/${key}.jpg`;
+    const preview = detailSize === undefined ? `${id}/${key}.jpg` : `${id}/${key}/preview.jpg`;
+    const panorama = `/assets/${preview}`;
     if (routes.has(panorama)) throw Error(`Duplicate capture ${key}`);
-    routes.set(panorama, [`data/${id}/${key}.jpg`, 'image/jpeg']);
-    return { name, overview, panorama, bounds: map.bounds, aspect: map.aspect, xyz };
+    routes.set(panorama, [`data/${preview}`, 'image/jpeg']);
+    let detail;
+    if (detailSize !== undefined) {
+      if (!Number.isInteger(detailSize) || detailSize < 512 || detailSize > 4096) {
+        throw Error(`Invalid panorama detail size for ${name}/${key}`);
+      }
+      const faces = faceNames.map(face => {
+        const file = `${id}/${key}/${face}.webp`;
+        const url = `/assets/${file}`;
+        routes.set(url, [`data/${file}`, 'image/webp']);
+        return url;
+      });
+      detail = { size: detailSize, faces };
+    }
+    return { name, overview, panorama, detail, bounds: map.bounds, aspect: map.aspect, xyz };
   });
   maps.set(id, spots);
 }
@@ -71,8 +86,8 @@ setInterval(() => {
 }, 60_000).unref();
 
 function round(game) {
-  const { name, overview, panorama, aspect } = game.rounds[game.index];
-  return { name, overview, panorama, aspect, index: game.index, count: game.rounds.length, total: game.total };
+  const { name, overview, panorama, detail, aspect } = game.rounds[game.index];
+  return { name, overview, panorama, detail, aspect, index: game.index, count: game.rounds.length, total: game.total };
 }
 
 function json(res, status, data) {
@@ -134,7 +149,9 @@ async function handle(req, res) {
   if (!route) return json(res, 404, { error: 'Not found.' });
   const [file, type] = route;
   const bytes = await readFile(join(root, file));
-  res.writeHead(200, { 'Content-Type': type, 'Content-Length': bytes.length });
+  const headers = { 'Content-Type': type, 'Content-Length': bytes.length };
+  if (path.startsWith('/assets/')) headers['Cache-Control'] = 'private, max-age=3600';
+  res.writeHead(200, headers);
   res.end(bytes);
 }
 
