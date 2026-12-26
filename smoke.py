@@ -60,20 +60,32 @@ class Browser:
         path.write_bytes(base64.b64decode(self.call("Page.captureScreenshot", format="png")["data"]))
 
 
-def exercise(browser, output):
-    browser.call("Emulation.setDeviceMetricsOverride", width=1440, height=900, deviceScaleFactor=1, mobile=False)
+def exercise(browser, output, retina=False):
+    scale = 2 if retina else 1
+    browser.call("Emulation.setDeviceMetricsOverride", width=1440, height=900, deviceScaleFactor=scale, mobile=False)
     wait_for(lambda: browser.js("/^[0-9]+ locations$/.test(document.querySelector('#count-dam')?.textContent ?? '')"))
     wait_for(lambda: browser.js("[...document.images].filter(img => img.src.includes('cover.webp')).every(img => img.complete && img.naturalWidth)"))
     browser.screenshot(output / "map-select.png")
+    started = time.monotonic()
     browser.click("#play-mixed")
     wait_for(lambda: browser.js("!document.querySelector('#game').hidden && document.querySelector('#feedback').textContent.startsWith('Click the map')"))
     wait_for(lambda: browser.js("window.innerWidth === 1440 && document.querySelector('#view').clientWidth === 1440"))
+    preview_seen = time.monotonic()
+    if retina:
+        wait_for(lambda: browser.js("Number(document.querySelector('#view').dataset.detailFaces) > 0"))
+        assert browser.js("document.querySelector('#view').width === 2880")
+        initial_faces = browser.js("Number(document.querySelector('#view').dataset.detailFaces)")
+        assert initial_faces < 6
+        print(f"2x viewport: preview {preview_seen-started:.2f}s, sharp view {time.monotonic()-started:.2f}s")
     first_heading = browser.js("document.querySelector('#compass').textContent")
     browser.mouse("mousePressed", 500, 340, "left", 1, 1)
     browser.mouse("mouseMoved", 590, 385, buttons=1)
     browser.mouse("mouseReleased", 590, 385, "left", clicks=1)
     wait_for(lambda: browser.js("document.querySelector('#compass').textContent") != first_heading)
+    if retina:
+        wait_for(lambda: browser.js("Number(document.querySelector('#view').dataset.detailFaces)") > initial_faces)
     browser.click("#zoom-in")
+    browser.click("#zoom-out")
     browser.click("#resize")
     assert browser.js("document.querySelector('#resize').getAttribute('aria-expanded')") == "true"
     browser.click("#resize")
@@ -89,6 +101,8 @@ def exercise(browser, output):
         browser.click("#map", .50, .52)
         assert not browser.js("document.querySelector('#guess').hidden")
         if name not in seen:
+            if retina:
+                wait_for(lambda: browser.js("Number(document.querySelector('#view').dataset.detailFaces) > 0"))
             browser.screenshot(output / (name.lower().replace(" ", "-") + "-guess.png"))
         browser.click("#action")
         wait_for(lambda: browser.js("document.querySelector('#game').classList.contains('revealed')"))
@@ -106,10 +120,12 @@ def exercise(browser, output):
         assert browser.js("document.querySelector('#round').textContent") == f"{(i + 1) % count + 1} / {count}"
     assert seen == {"Zero Dam", "Spaceport"}
     assert browser.js("document.querySelector('#score').textContent") == "0"
+    wait_for(lambda: browser.js("!document.querySelector('#back').disabled"))
     browser.click(".map-link")
     wait_for(lambda: browser.js("/^[0-9]+ locations$/.test(document.querySelector('#count-dam')?.textContent ?? '') && !document.querySelector('#lobby').hidden"))
     browser.click('[data-mode="dam"]')
     wait_for(lambda: browser.js("document.querySelector('#map-name').textContent === 'Zero Dam' && document.querySelector('#feedback').textContent.startsWith('Click the map')"))
+    wait_for(lambda: browser.js("!document.querySelector('#back').disabled"))
     browser.click(".map-link")
     wait_for(lambda: browser.js("/^[0-9]+ locations$/.test(document.querySelector('#count-dam')?.textContent ?? '') && !document.querySelector('#lobby').hidden"))
     browser.call("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=1, mobile=True)
@@ -126,6 +142,7 @@ def main():
     parser.add_argument("--browser", type=Path, default=Path("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"))
     parser.add_argument("--url", default="http://127.0.0.1:5176")
     parser.add_argument("--output", type=Path, default=Path(".local/screenshots"))
+    parser.add_argument("--retina", action="store_true", help="Verify progressive detail at 2x pixel density")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=args.output.parent, ignore_cleanup_errors=True) as temp:
@@ -143,7 +160,7 @@ def main():
                 page = next(page for page in pages if page["type"] == "page" and page["url"].rstrip("/") == args.url.rstrip("/"))
                 browser = Browser(page["webSocketDebuggerUrl"])
                 try:
-                    exercise(browser, args.output)
+                    exercise(browser, args.output, args.retina)
                 finally:
                     browser.call("Browser.close")
                     browser.ws.close()
