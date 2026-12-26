@@ -35,6 +35,19 @@ Use a Windows desktop with Steam and the two local VPKs in the CS2 client's `gam
 
 The candidate pool uses existing DFCS spawn, floor-probe, extraction, door, and loot coordinates. The loot candidates are offset from the props to sample adjacent floors. Add other known walkable locations to `candidates.json` using unique lowercase IDs and ground-level XYZ coordinates. The calibrated overviews put +X to the right and +Y up.
 
+## Refresh the high-resolution imagery
+
+Install `windows-capture==2.0.1` in addition to the capture dependencies above. Launch the private windowed client on 28947 with its local console on 28946, at a native 1920 ? 1080 render resolution or higher. Disable in-game resolution upscaling. Place the game in the corresponding map and start a local round as above.
+
+```powershell
+python capture_hq.py spaceport
+# Load Zero Dam in the same private client.
+python capture_hq.py dam
+python capture_hq.py --install
+```
+
+The recapture uses the eye and floor coordinates already recorded in the manifest. It verifies the camera pose for each of 32 overlapping, zoomed views, reads the game window through Windows Graphics Capture, and projects the views onto six cube faces. It writes finished locations to `.local/hq` and resumes from the completed entries. Use `--only ID` to retry or inspect a specific location. The install step checks that all captures exist before publishing the previews and faces into the local game data. Restart the web server after installation.
+
 ## Browser test
 
 Start the web server, install the Python `websocket-client` package and run `python smoke.py`. The test uses an isolated Edge profile and exercises both maps, panorama rotation, guessing, scoring, and replay. Screenshots go under `.local/screenshots`.
