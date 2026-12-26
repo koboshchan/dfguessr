@@ -6,7 +6,7 @@ Read the terrain, plant a pin on the overhead map, and see how close you were. P
 
 From this directory, run `node server.mjs` with Node.js 22 or newer. Open **http://127.0.0.1:5176**. Set `DFCS_GUESSR_PORT` to change the loopback port.
 
-The game includes more than 50 verified panoramas per map in `data/`. Scoring measures horizontal distance in CS2 world units, displayed in meters at 0.0254 meters per unit. The decay uses the map's overview diagonal. A perfect guess earns 5,000 points. The capture manifest retains the camera's three-dimensional world position.
+The game includes 53 verified panoramas per map. Each round starts with a compact preview and fetches the 3,328 ? 3,328 WebP faces as they enter the view. Scoring measures horizontal distance in CS2 world units, displayed in meters at 0.0254 meters per unit. The decay uses the map's overview diagonal. A perfect guess earns 5,000 points. The capture manifest retains the camera's three-dimensional world position.
 
 ## Capture more locations
 
@@ -50,4 +50,4 @@ The recapture uses the eye and floor coordinates already recorded in the manifes
 
 ## Browser test
 
-Start the web server, install the Python `websocket-client` package and run `python smoke.py`. The test uses an isolated Edge profile and exercises both maps, panorama rotation, guessing, scoring, and replay. Screenshots go under `.local/screenshots`.
+Start the web server, install the Python `websocket-client` package and run `python smoke.py --retina`. This checks the 1440 ? 900 viewer at 2x pixel density and verifies that detail loads progressively. The test uses an isolated Edge profile and exercises both maps, panorama rotation, guessing, scoring, and replay. Screenshots go under `.local/screenshots`.
